@@ -14,6 +14,7 @@ jobs:
       - name: Expand zip
         run: |
           unzip -o kakeibo-app.zip -x '.git/*' '__MACOSX/*' '*/.DS_Store' '.DS_Store'
+          mv .github/workflows/ios-testflight.yml ./ios-testflight.yml.txt
           rm kakeibo-app.zip .github/workflows/unzip.yml
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
