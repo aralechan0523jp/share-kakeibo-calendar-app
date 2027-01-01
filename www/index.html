@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>シェアできる家計簿付きカレンダー</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#fdf2f7">
+<meta name="apple-mobile-web-app-title" content="シェアカレンダー">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css?v=20270102e">
+</head>
+<body>
+<header class="topbar">
+  <button type="button" id="btn-settings" class="gear-btn" aria-label="設定を開く">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M19.60 12.00L21.98 12.63L21.24 15.83L18.83 15.34L17.37 17.37L18.61 19.50L15.83 21.24L14.46 19.19L12.00 19.60L11.37 21.98L8.17 21.24L8.66 18.83L6.63 17.37L4.50 18.61L2.76 15.83L4.81 14.46L4.40 12.00L2.02 11.37L2.76 8.17L5.17 8.66L6.63 6.63L5.39 4.50L8.17 2.76L9.54 4.81L12.00 4.40L12.63 2.02L15.83 2.76L15.34 5.17L17.37 6.63L19.50 5.39L21.24 8.17L19.19 9.54Z"/><circle cx="12" cy="12" r="3.2"/></svg>
+  </button>
+  <div id="name-pill" class="name-pill">おぢ &amp; そばちゃん</div>
+  <button type="button" id="btn-dark" class="dark-btn" aria-label="ダーク／ライト切替">
+    <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg>
+    <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/></svg>
+  </button>
+</header>
+
+<main>
+  <!-- カレンダー -->
+  <section id="view-calendar" class="view">
+    <div class="summary-row">
+      <div class="summary-card in"><div class="summary-label" id="sum-in-label">収入</div><div class="summary-value" id="sum-in">¥0</div></div>
+      <div class="summary-card out"><div class="summary-label">支出</div><div class="summary-value" id="sum-out">¥0</div></div>
+      <div class="summary-card rest"><div class="summary-label">残り</div><div class="summary-value" id="sum-rest">¥0</div></div>
+    </div>
+    <div class="card">
+      <div class="cal-head">
+        <button type="button" id="cal-prev" class="cal-nav" aria-label="前の月">‹</button>
+        <div id="cal-title" class="cal-title"></div>
+        <button type="button" id="cal-next" class="cal-nav" aria-label="次の月">›</button>
+      </div>
+      <div class="cal-week"><div class="sun">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="sat">土</div></div>
+      <div id="cal-grid" class="cal-grid"></div>
+    </div>
+    <div id="day-title" class="day-title"></div>
+    <div id="day-list" class="card list-card"></div>
+    <button type="button" id="btn-add" class="primary-btn">＋ 入れる</button>
+  </section>
+
+  <!-- 履歴 -->
+  <section id="view-history" class="view hidden">
+    <div class="filter-row">
+      <div id="history-filters" class="chip-row"></div>
+      <input id="history-search" class="search-input" type="search" placeholder="🔍 検索">
+    </div>
+    <div id="history-list"></div>
+  </section>
+
+  <!-- 統計 -->
+  <section id="view-stats" class="view hidden">
+    <div class="card">
+      <div class="card-head"><button type="button" id="stats-prev" class="icon-btn" aria-label="前の月">‹</button><h2 id="stats-cat-title">今月の支出</h2><button type="button" id="stats-next" class="icon-btn" aria-label="次の月">›</button><span id="stats-compare" class="card-head-note"></span></div>
+      <div id="stats-cats"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>月ごとの収支</h2></div>
+      <div id="stats-months" class="month-chart"></div>
+      <div class="chart-legend"><span><i class="legend-in"></i>収入</span><span><i class="legend-out"></i>支出</span></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2 id="stats-share-title">払った割合</h2></div>
+      <div id="stats-share"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>サボリズム</h2><span class="card-head-note">直近3か月</span></div>
+      <div class="rhythm-sub">曜日ごとの1日あたり支出</div>
+      <div id="stats-rhythm"></div>
+    </div>
+  </section>
+
+  <!-- 登録 -->
+  <section id="view-register" class="view hidden">
+    <div class="card">
+      <div class="card-head"><h2>メンバー</h2></div>
+      <div id="pair-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>招待</h2></div>
+      <p class="note">アカウントは要りません。名前を入れるだけで始められて、招待リンクを送ると相手も名前だけで同じ家計簿に参加できます。</p>
+      <button type="button" id="btn-invite-link" class="primary-btn">招待リンクを送る</button>
+      <button type="button" id="btn-invite-code" class="ghost-btn">招待コードを表示</button>
+      <div id="invite-code" class="invite-code hidden"></div>
+      
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button type="button" class="tab active" data-tab="calendar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+    <span>カレンダー</span>
+  </button>
+  <button type="button" class="tab" data-tab="history">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8.5 6h12M8.5 12h12M8.5 18h12"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>
+    <span>履歴</span>
+  </button>
+  <button type="button" class="tab" data-tab="stats">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7 15l4-5 3.5 3L19 7"/></svg>
+    <span>統計</span>
+  </button>
+  <button type="button" class="tab" data-tab="register">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M18.5 5v6M15.5 8h6"/></svg>
+    <span>登録</span>
+  </button>
+</nav>
+
+<!-- 設定ドロワー -->
+<div id="drawer-backdrop" class="backdrop hidden"></div>
+<aside id="drawer" class="drawer" aria-hidden="true">
+  <div id="drawer-main">
+  <div class="drawer-head">
+    <div class="drawer-title">⚙️ 設定</div>
+    <button type="button" id="btn-drawer-close" class="icon-btn" aria-label="閉じる">✕</button>
+  </div>
+  <div class="token-box card">
+    <div class="token-head"><span>トークン</span><span id="token-percent" class="token-percent">60%</span></div>
+    <div class="token-track"><div id="token-fill" class="token-fill"></div></div>
+    <button type="button" id="btn-token-ad" class="ghost-btn left">広告を見てチャージ</button>
+    <button type="button" id="btn-token-paid" class="ghost-btn left">有料プラン（近日開放）</button>
+  </div>
+  <button type="button" id="btn-notice-open" class="set-card">通知設定<span class="set-note" id="notice-note">予定 ›</span></button>
+  <div class="card profile-card">
+    <div class="profile-row">
+      <button type="button" id="btn-my-avatar" class="avatar-btn" aria-label="アイコンを変える"></button>
+      <div class="profile-name">
+        <label class="field-label" for="setting-my-name">名前変更</label>
+        <input id="setting-my-name" type="text" maxlength="10" autocomplete="nickname">
+      </div>
+    </div>
+    <div class="profile-sep"></div>
+    <div id="theme-dots" class="theme-dots"></div>
+  </div>
+  <button type="button" id="btn-drawer-dark" class="set-card">🌙 ダークにする</button>
+  <button type="button" id="btn-drawer-cat-edit" class="set-card">カテゴリ編集<span class="set-note">›</span></button>
+  <button type="button" id="btn-drawer-preset-edit" class="set-card">プリセット編集<span class="set-note">›</span></button>
+  <button type="button" id="btn-help-open" class="set-card">ヘルプ<span class="set-note">›</span></button>
+  <a class="set-card help-contact" href="https://odimai.github.io/kakeibo/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>
+  <button type="button" id="btn-link-email" class="set-card">引き継ぎ用メールを設定</button>
+  <button type="button" id="btn-switch-account" class="set-card">既存アカウントに切り替える</button>
+  <button type="button" id="btn-delete-account" class="set-card danger">アカウントを削除する</button>
+  <button type="button" id="btn-logout" class="set-card">ログアウト</button>
+  <div class="version">シェアできる家計簿付きカレンダー 0.3</div>
+  </div>
+  <div id="drawer-help" class="hidden">
+    <div class="drawer-sub-head">
+      <button type="button" id="btn-help-back" class="icon-btn" aria-label="設定に戻る">‹</button>
+      <div class="drawer-sub-title">ヘルプ</div>
+    </div>
+    <button type="button" id="btn-help-guide" class="set-card">使い方を見る（3ページ）</button>
+    <div class="card notice-card" id="help-faq"></div>
+    <a class="set-card help-contact" href="mailto:odimaimai.0102@gmail.com?subject=%E3%82%B7%E3%82%A7%E3%82%A2%E3%81%A7%E3%81%8D%E3%82%8B%E5%AE%B6%E8%A8%88%E7%B0%BF%E4%BB%98%E3%81%8D%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC%20%E3%81%8A%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B">お問い合わせ</a>
+  </div>
+  <div id="drawer-icon" class="hidden">
+    <div class="drawer-head">
+      <button type="button" id="btn-icon-back" class="icon-btn" aria-label="設定に戻る">‹</button>
+      <div class="drawer-title">アイコン</div>
+      <span class="icon-btn-spacer"></span>
+    </div>
+    <div id="icon-preview" class="icon-preview"></div>
+    <div class="field-label">色</div>
+    <div id="icon-colors" class="icon-colors"></div>
+    <div class="field-label">絵</div>
+    <div id="icon-grid" class="icon-grid"></div>
+  </div>
+  <div id="drawer-notice" class="hidden">
+    <div class="drawer-head">
+      <button type="button" id="btn-notice-back" class="icon-btn" aria-label="設定に戻る">‹</button>
+      <div class="drawer-title">通知設定</div>
+      <span class="icon-btn-spacer"></span>
+    </div>
+    <div class="card notice-card">
+      <div id="notice-settings"></div>
+    </div>
+  </div>
+</aside>
+
+<!-- 入力シート -->
+<div id="sheet-backdrop" class="backdrop hidden"></div>
+<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <div id="sheet-title" class="sheet-title">＋ 記録する</div>
+    <button type="button" id="btn-sheet-close" class="icon-btn" aria-label="閉じる">✕</button>
+  </div>
+  <div id="sheet-date" class="sheet-date"></div>
+  <div id="preset-row" class="preset-row"></div>
+  <div class="seg" id="type-seg">
+    <button type="button" data-type="out" class="active">支出</button>
+    <button type="button" data-type="in">収入</button>
+    <button type="button" data-type="memo">メモ</button>
+  </div>
+  <div class="amount-row">
+    <span id="amount-yen" class="amount-yen">¥</span>
+    <input id="amount-input" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off">
+  </div>
+  <div id="category-chips" class="chip-wrap"></div>
+  <div class="cat-edit-row">
+    <button type="button" id="btn-cat-edit" class="cat-edit-btn">カテゴリ編集</button>
+  </div>
+  <div class="who-row">
+    <span id="who-label" class="who-label">払った人</span>
+    <div id="who-chips" class="chip-row"></div>
+  </div>
+  <div class="who-row"><span class="who-label">時刻（任意）</span>
+    <input id="time-input" type="time" aria-label="時刻（入れると予定にもなる）">
+    <span class="note small">入れると予定にもなるよ</span></div>
+  <div class="who-row"><span class="who-label">お知らせ（任意）</span>
+    <input id="remind-input" type="time" aria-label="お知らせ時刻">
+    <span class="note small">この時刻にお知らせ</span></div>
+  <input id="memo-input" class="memo-input" type="text" maxlength="30" placeholder="名前・メモ（予定の名前にもなる）">
+  <button type="button" id="btn-save" class="primary-btn">保存する</button>
+  <button type="button" id="btn-delete" class="ghost-btn danger hidden">この記録を削除</button>
+</div>
+
+<!-- カテゴリ編集シート -->
+<div id="cat-sheet-backdrop" class="backdrop cat-sheet-backdrop hidden"></div>
+<div id="cat-sheet" class="sheet cat-sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <div class="sheet-title">カテゴリ編集</div>
+    <button type="button" id="btn-cat-close" class="icon-btn" aria-label="閉じる">✕</button>
+  </div>
+  <div class="seg cat-seg" id="cat-type-seg">
+    <button type="button" data-cat-type="out" class="active">支出</button>
+    <button type="button" data-cat-type="in">収入</button>
+  </div>
+  <div id="cat-editor-list"></div>
+  <div class="cat-add-row">
+    <input id="cat-add-icon" class="cat-icon-input" type="text" placeholder="✨" aria-label="新しいカテゴリのアイコン">
+    <input id="cat-add-name" class="cat-name-input" type="text" placeholder="新しいカテゴリ" aria-label="新しいカテゴリの名前">
+    <button type="button" id="btn-cat-add" class="cat-add-btn">追加</button>
+  </div>
+  <div id="cat-editor-warning" class="cat-warning hidden" role="alert"></div>
+  <button type="button" id="btn-cat-reset" class="ghost-btn left">カテゴリを初期値に戻す</button>
+  <p class="note small">カテゴリを消しても、記録はそのまま残るよ。</p>
+  <button type="button" id="btn-cat-back" class="primary-btn">入力に戻る</button>
+</div>
+
+<!-- プリセット編集シート -->
+<div id="preset-sheet-backdrop" class="backdrop preset-sheet-backdrop hidden"></div>
+<div id="preset-sheet" class="sheet preset-sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <div class="sheet-title">プリセット編集</div>
+    <button type="button" id="btn-preset-close" class="icon-btn" aria-label="閉じる">✕</button>
+  </div>
+  <div id="preset-editor-list"></div>
+  <div id="preset-editor-warning" class="cat-warning hidden" role="alert"></div>
+  <p class="note small">入力画面でプリセットを長押しすると、今の入力で上書きもできるよ。</p>
+  <button type="button" id="btn-preset-back" class="primary-btn">設定に戻る</button>
+</div>
+
+<!-- 確認ダイアログ -->
+<div id="dialog-backdrop" class="backdrop dialog-backdrop hidden">
+  <div class="dialog" role="alertdialog" aria-modal="true">
+    <div id="dialog-message" class="dialog-message"></div>
+    <div class="dialog-buttons">
+      <button type="button" id="dialog-cancel" class="ghost-btn">やめる</button>
+      <button type="button" id="dialog-ok" class="primary-btn">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- 予定シート -->
+<div id="plan-backdrop" class="backdrop hidden"></div>
+<div id="plan-sheet" class="sheet hidden">
+  <div class="sheet-title" id="plan-sheet-title">＋ 予定を入れる</div>
+  <label class="field-label" for="plan-title">予定</label>
+  <input id="plan-title" type="text" maxlength="30" placeholder="例: そばちゃんとごはん">
+  <label class="field-label" for="plan-time">時刻（任意）</label>
+  <input id="plan-time" type="time">
+  <button type="button" id="btn-plan-save" class="primary-btn">保存する</button>
+  <button type="button" id="btn-plan-delete" class="ghost-btn left danger hidden">この予定を削除する</button>
+  <button type="button" id="btn-plan-close" class="ghost-btn">閉じる</button>
+</div>
+
+<div id="loading-screen" class="loading-screen">
+  <img class="loading-icon" src="icons/icon-192.png" alt="">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">読み込み中…</div>
+</div>
+
+<!-- はじめ画面 -->
+<div id="start-screen" class="start-screen hidden">
+  <img class="start-icon" src="icons/icon-192.png" alt="">
+  <div class="start-title">シェアできる家計簿付きカレンダー</div>
+  <p class="note start-note" id="start-note">名前だけで始められます。アカウントは要りません。</p>
+  <input id="start-name" class="start-name" type="text" maxlength="10" placeholder="名前" autocomplete="nickname">
+  <button type="button" id="btn-start" class="primary-btn start-btn">はじめる</button>
+  <button type="button" id="btn-email-login" class="ghost-btn">メールでログイン</button>
+</div>
+
+
+<!-- 使い方ガイド -->
+<div id="guide-screen" class="guide-screen hidden">
+  <div class="guide-top"><span class="guide-pagenum" id="guide-pagenum">1 / 3</span><button type="button" id="btn-guide-skip" class="guide-skip">スキップ</button></div>
+  <div class="guide-track" id="guide-track"></div>
+  <div class="guide-bottom">
+    <div class="guide-dots" id="guide-dots"></div>
+    <button type="button" id="btn-guide-next" class="primary-btn guide-next">次へ</button>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js?v=20270102e"></script>
+</body>
+</html>
