@@ -263,6 +263,10 @@ function renderCalendar() {
   $('sum-total').textContent = (t.rest < 0 ? '−' : '') + yen(t.rest);
   const allRest = totals(entries).rest;
   $('sum-rest').textContent = (allRest < 0 ? '−' : '') + yen(allRest);
+  document.querySelectorAll('.summary-value').forEach(el => {
+    const n = el.textContent.length;
+    el.style.fontSize = (n <= 8 ? 13 : Math.max(8, Math.floor(13 * 8 / n))) + 'px';
+  });
   $('cal-title').textContent = viewYear + '年' + (viewMonth + 1) + '月';
 
   const byDay = {};

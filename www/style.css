@@ -600,3 +600,7 @@ body.dark .topbar,body.dark .tabbar{background:rgba(0,0,0,.25)}
 .topbar{flex-wrap:wrap}
 .topbar .summary-row{flex:1 0 100%;margin:2px 0 0}
 .summary-value{font-family:'Hiragino Maru Gothic ProN',sans-serif}
+.topbar{position:fixed;top:0;left:0;right:0}
+main{padding-top:118px}
+.summary-value{overflow:hidden;text-overflow:ellipsis}
+@media (orientation:landscape){.topbar,.tabbar{max-width:none}main{max-width:none}}
