@@ -49,7 +49,7 @@ jobs:
       - run: npm ci
       - name: Prepare App Store Connect API key
         env:
-          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_BASE64 }}
         run: |
           mkdir -p "$RUNNER_TEMP/asc"
           python3 - <<'PY'
