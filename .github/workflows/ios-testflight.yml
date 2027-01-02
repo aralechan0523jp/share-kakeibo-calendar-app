@@ -53,15 +53,25 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/asc"
           python3 - <<'PY'
-          import os, base64, pathlib
-          s = os.environ['ASC_API_KEY_P8'].strip()
-          if 'BEGIN PRIVATE KEY' in s:
-              data = s
-          else:
-              data = base64.b64decode(''.join(s.split())).decode()
-          data = data.replace('\\n', chr(10)).strip() + chr(10)
-          assert 'BEGIN PRIVATE KEY' in data, 'invalid PEM header'
+          import os, base64, pathlib, textwrap
+          s = os.environ['ASC_API_KEY_P8'].strip().replace('\\n', chr(10))
+          candidates = [s]
+          cur = s
+          for _ in range(3):
+              try:
+                  cur = base64.b64decode(''.join(cur.split()), validate=False).decode()
+              except Exception:
+                  break
+              candidates.append(cur)
+          data = next((c for c in candidates if 'BEGIN PRIVATE KEY' in c), None)
+          if data is None:
+              body = ''.join(s.split())
+              base64.b64decode(body, validate=True)
+              data = '-----BEGIN PRIVATE KEY-----' + chr(10) + chr(10).join(textwrap.wrap(body, 64)) + chr(10) + '-----END PRIVATE KEY-----'
+          data = data.strip() + chr(10)
+          assert 'BEGIN PRIVATE KEY' in data
           pathlib.Path(os.environ['RUNNER_TEMP'], 'asc', 'AuthKey.p8').write_text(data)
+          print('PEM prepared, lines:', len(data.splitlines()))
           PY
           chmod 600 "$RUNNER_TEMP/asc/AuthKey.p8"
           head -1 "$RUNNER_TEMP/asc/AuthKey.p8"
