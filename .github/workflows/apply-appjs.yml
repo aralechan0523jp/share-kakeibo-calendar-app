@@ -1,0 +1,26 @@
+name: Apply app.js
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace www/app.js from zip
+        run: |
+          set -eux
+          unzip -l kakeibo-app-v4.zip
+          rm -rf /tmp/pkg
+          mkdir -p /tmp/pkg
+          unzip -o kakeibo-app-v4.zip -d /tmp/pkg
+          SRC=$(find /tmp/pkg -type f -name app.js | sort | head -n 1)
+          test -n "$SRC"
+          cp "$SRC" www/app.js
+          rm kakeibo-app-v4.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add www/app.js kakeibo-app-v4.zip
+          git commit -m "Update www/app.js (invite link fix)"
+          git push
