@@ -792,9 +792,9 @@ function renderRegister() {
   }
 }
 $('btn-invite-link').addEventListener('click', async () => {
-  const url = location.origin + location.pathname + '?invite=' + (household ? household.inviteCode : '');
+  const url = 'https://aralechan0523jp.github.io/sukiyaki-games/kakeibo/?invite=' + (household ? household.inviteCode : '');
   try {
-    if (navigator.share) { await navigator.share({ title: 'サボらん家計簿', text: '一緒に家計簿つけよう', url }); return; }
+    if (navigator.share) { await navigator.share({ title: 'シェアできる家計簿付きカレンダー', text: '一緒に家計簿つけよう', url }); return; }
     throw new Error('no share');
   } catch (e) {
     try { await navigator.clipboard.writeText(url); toast('招待リンクをコピーしたよ'); }
