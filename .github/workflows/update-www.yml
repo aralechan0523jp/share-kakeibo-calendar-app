@@ -11,25 +11,28 @@ jobs:
       - name: Extract www files
         run: |
           set -eux
-          unzip -l kakeibo-app-v2.zip | head -100
+          zip=$(ls kakeibo-app-*.zip | sort | tail -1)
+          test -n "$zip"
+          unzip -l "$zip" | head -100
           rm -rf /tmp/unz && mkdir -p /tmp/unz
-          unzip -o kakeibo-app-v2.zip -d /tmp/unz >/dev/null
+          unzip -o "$zip" -d /tmp/unz >/dev/null
           idx=$(find /tmp/unz -path '*/www/index.html' | head -1)
           if [ -z "$idx" ]; then idx=$(find /tmp/unz -name index.html | head -1); fi
           test -n "$idx"
           src=$(dirname "$idx")
-          echo "SRC=$src"
+          echo "SRC=$src ZIP=$zip"
           ls -la "$src"
           test -s "$src/index.html"
           test -s "$src/app.js"
           test -s "$src/style.css"
+          grep -q . "$src/index.html"
           cp "$src/index.html" www/index.html
           cp "$src/app.js" www/app.js
           cp "$src/style.css" www/style.css
-          rm kakeibo-app-v2.zip
+          rm "$zip"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add www/index.html www/app.js www/style.css kakeibo-app-v2.zip
+          git add www/index.html www/app.js www/style.css "$zip"
           git status --short
-          git commit -m "Update www to latest build" || echo "no changes"
+          git commit -m "Update www to latest v3" || echo "no changes"
           git push
