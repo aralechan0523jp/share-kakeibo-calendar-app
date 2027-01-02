@@ -21,64 +21,63 @@ jobs:
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
-      - name: Check bundled web source
+      - name: Verify www assets
+        run: |
+          test -f www/index.html
+          test -f www/app.js
+          test -f www/style.css
+          test -f icon-1024.png.b64
+          base64 -D -i icon-1024.png.b64 -o icon-1024.png
+          file icon-1024.png
+      - name: Decode and verify PNG icons
         run: |
           set -euo pipefail
-          test -f www/index.html
-          test -f www/style.css
-          test -f www/app.js
-          base64 -D -i icon-1024.png.b64 -o /tmp/icon-1024.png
-          file /tmp/icon-1024.png
+          for f in www/icons/*.b64 www/*.b64; do
+            [ -e "$f" ] || continue
+            base64 -D -i "$f" -o "${f%.b64}"
+          done
+          for p in www/icons/icon-192.png www/icons/guide1.png; do
+            test -s "$p"
+            python3 -c 'import sys; d=open(sys.argv[1],"rb").read(8); assert d==bytes([137,80,78,71,13,10,26,10]), sys.argv[1]' "$p"
+            ls -l "$p"
+            file "$p"
+          done
       - uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: "22"
           cache: npm
       - run: npm ci
-      - name: Prepare API key
+      - name: Prepare App Store Connect API key
         env:
-          ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
         run: |
-          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/asc"
-          echo "$ASC_API_KEY_BASE64" | base64 -D > "$RUNNER_TEMP/asc/AuthKey.p8"
+          printf '%s' "$ASC_API_KEY_P8" | base64 -D > "$RUNNER_TEMP/asc/AuthKey.p8"
           chmod 600 "$RUNNER_TEMP/asc/AuthKey.p8"
       - run: npx cap sync ios
       - name: Install app icon
         run: |
-          set -euo pipefail
           ICON_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
-          mkdir -p "$ICON_DIR"
-          base64 -D -i icon-1024.png.b64 -o "$ICON_DIR/icon-1024.png"
-          sips -z 120 120 "$ICON_DIR/icon-1024.png" --out "$ICON_DIR/icon-120.png" >/dev/null
-          sips -z 180 180 "$ICON_DIR/icon-1024.png" --out "$ICON_DIR/icon-180.png" >/dev/null
-          sips -z 152 152 "$ICON_DIR/icon-1024.png" --out "$ICON_DIR/icon-152.png" >/dev/null
-          sips -z 167 167 "$ICON_DIR/icon-1024.png" --out "$ICON_DIR/icon-167.png" >/dev/null
-          cat > "$ICON_DIR/Contents.json" <<'JSON'
-          {"images":[{"filename":"icon-120.png","idiom":"iphone","scale":"2x","size":"60x60"},{"filename":"icon-180.png","idiom":"iphone","scale":"3x","size":"60x60"},{"filename":"icon-152.png","idiom":"ipad","scale":"2x","size":"76x76"},{"filename":"icon-167.png","idiom":"ipad","scale":"2x","size":"83.5x83.5"},{"filename":"icon-1024.png","idiom":"ios-marketing","scale":"1x","size":"1024x1024"}],"info":{"author":"xcode","version":1}}
-          JSON
-      - name: Resolve Swift packages
-        run: xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages"
-      - name: Archive
+          test -d "$ICON_DIR"
+          cp icon-1024.png "$ICON_DIR/AppIcon-512@2x.png"
+          ls -la "$ICON_DIR"
+      - name: Build and upload to TestFlight
         env:
           MARKETING_VERSION: ${{ inputs.marketing_version }}
         run: |
-          set -euo pipefail
-          BUILD_NUMBER="$(date -u +%Y%m%d%H%M)"
-          echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
-          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/App.xcarchive" -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" -authenticationKeyID "$ASC_API_KEY_ID" -authenticationKeyIssuerID "$ASC_API_ISSUER_ID" CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$APPLE_TEAM_ID" MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon
-      - name: Export IPA
-        run: |
-          set -euo pipefail
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" -authenticationKeyID "$ASC_API_KEY_ID" -authenticationKeyIssuerID "$ASC_API_ISSUER_ID" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" -archivePath "$RUNNER_TEMP/App.xcarchive" archive
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>export</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>${APPLE_TEAM_ID}</string><key>uploadSymbols</key><true/><key>stripSwiftSymbols</key><true/></dict></plist>
-          PLIST
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" -authenticationKeyID "$ASC_API_KEY_ID" -authenticationKeyIssuerID "$ASC_API_ISSUER_ID"
-          ls -lh "$RUNNER_TEMP/export"
-      - name: Upload to TestFlight
-        run: |
-          set -euo pipefail
-          IPA="$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' -print -quit)"
-          test -n "$IPA"
-          xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$ASC_API_KEY_ID" --apiIssuer "$ASC_API_ISSUER_ID" --p8-file-path "$RUNNER_TEMP/asc/AuthKey.p8"
