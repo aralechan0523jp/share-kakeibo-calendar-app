@@ -453,7 +453,7 @@ body.dark .preset-sheet input.invalid { border-color: #ff8a8e; box-shadow: 0 0 0
 .start-screen{position:fixed;inset:0;z-index:200;background:var(--bg,#fdf2f7);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px}
 .start-screen.hidden{display:none}
 .start-icon{width:120px;height:120px;border-radius:28px}
-.start-title{font-size:22px;font-weight:800}
+.start-title{font-size:20px;font-weight:800;white-space:nowrap}
 .start-note{text-align:center}
 .start-name{width:min(320px,100%);padding:14px;border-radius:14px;border:1px solid var(--border,#e5cbd8);font-size:17px;text-align:center;background:var(--card,#fff);color:inherit}
 .start-btn{width:min(320px,100%)}

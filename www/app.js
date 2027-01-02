@@ -817,7 +817,7 @@ function openSheet(entry, plan) {
   sheetState = entry
     ? { id: entry.id, planId: linkedPlan ? linkedPlan.id : null, date: entry.date, type: entry.type, category: entry.category, who: entry.who, presetIndex: -1 }
     : { id: null, planId: linkedPlan ? linkedPlan.id : null, date: linkedPlan ? linkedPlan.date : selectedDate, type: linkedPlan && !linkedPlan.entryId ? 'memo' : 'out', category: linkedPlan && linkedPlan.category ? linkedPlan.category : (linkedPlan && !linkedPlan.entryId ? categories.memo[0].name : categories.out[0].name), who: settings.myName, presetIndex: -1 };
-  $('sheet-title').textContent = (entry || linkedPlan) ? '編集する' : '＋ 入れる';
+  $('sheet-title').textContent = (entry || linkedPlan) ? '編集する' : '＋ 追加';
   $('amount-input').value = entry ? String(entry.amount) : '';
   $('memo-input').value = entry ? (entry.memo || '') : (linkedPlan ? linkedPlan.title : '');
   $('time-input').value = linkedPlan ? (linkedPlan.time || '') : '';
